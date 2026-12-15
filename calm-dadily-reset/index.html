@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#52796f" />
+
+  <title>Calm Daily Reset & Routine Timer</title>
+  <style>
+    :root {
+      --bg: #f4f6f3;
+      --card: #ffffff;
+      --text: #2c3531;
+      --muted: #68756f;
+      --accent: #52796f;
+      --accent-soft: #e6eeeb;
+      --border: #dde4df;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .preset-btn {
+      background: var(--accent-soft);
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preset-btn:hover,
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: #dae6e1;
+    }
+
+    .timer-display {
+      text-align: center;
+      margin: 12px 0 6px;
+      font-size: 3.2rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-label {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+      min-height: 1.4em;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    button.primary:hover {
+      opacity: 0.92;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    button.secondary:hover {
+      background: var(--bg);
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .win-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .win-form input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    .win-form input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    ul.wins-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    ul.wins-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 2px 6px;
+    }
+
+    .remove-btn:hover {
+      color: #b55252;
+    }
+
+    .empty-hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Calm Daily Reset</h1>
+      <p>Take one small pause at a time—no rush, no pressure.</p>
+    </header>
+
+    <!-- Gentle Preset Timer -->
+    <section class="card">
+      <div class="presets">
+        <button class="preset-btn active" data-minutes="5" data-label="5-Minute Stretch & Breath">
+          5m Stretch
+        </button>
+        <button class="preset-btn" data-minutes="10" data-label="10-Minute Tea & Quiet Rest">
+          10m Tea Break
+        </button>
+        <button class="preset-btn" data-minutes="20" data-label="20-Minute Screen-Free Reset">
+          20m Screen Off
+        </button>
+      </div>
+
+      <div class="timer-display" id="timerDisplay">05:00</div>
+      <div class="timer-label" id="timerLabel">5-Minute Stretch & Breath</div>
+
+      <div class="controls">
+        <button class="primary" id="startPauseBtn">Start</button>
+        <button class="secondary" id="resetBtn">Reset</button>
+      </div>
+    </section>
+
+    <!-- Today's Small Wins -->
+    <section class="card">
+      <h2>Today's Small Wins</h2>
+      <form class="win-form" id="winForm">
+        <input
+          type="text"
+          id="winInput"
+          placeholder="e.g., Took a walk, rested well, drank warm tea..."
+          maxlength="120"
+          required
+        />
+        <button class="primary" type="submit">Add</button>
+      </form>
+      <ul class="wins-list" id="winsList"></ul>
+      <p class="empty-hint" id="emptyHint">Nothing added yet—even resting counts as a win.</p>
+    </section>
+  </main>
+
+  <script>
+    // --- Timer State ---
+    let selectedMinutes = 5;
+    let remainingSeconds = selectedMinutes * 60;
+    let intervalId = null;
+
+    const timerDisplay = document.getElementById("timerDisplay");
+    const timerLabel = document.getElementById("timerLabel");
+    const startPauseBtn = document.getElementById("startPauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const presetButtons = document.querySelectorAll(".preset-btn");
+
+    function formatTime(totalSeconds) {
+      const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const secs = String(totalSeconds % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    function updateDisplay() {
+      timerDisplay.textContent = formatTime(remainingSeconds);
+    }
+
+    function playGentleChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(528, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 1.4);
+      } catch (e) {
+        // Ignore if browser blocks audio before user gesture
+      }
+    }
+
+    function stopTimer() {
+      clearInterval(intervalId);
+      intervalId = null;
+      startPauseBtn.textContent = "Start";
+    }
+
+    startPauseBtn.addEventListener("click", () => {
+      if (intervalId) {
+        stopTimer();
+        return;
+      }
+
+      if (remainingSeconds <= 0) {
+        remainingSeconds = selectedMinutes * 60;
+      }
+
+      startPauseBtn.textContent = "Pause";
+      intervalId = setInterval(() => {
+        remainingSeconds -= 1;
+        updateDisplay();
+
+        if (remainingSeconds <= 0) {
+          stopTimer();
+          timerLabel.textContent = "Pause complete—welcome back gently.";
+          playGentleChime();
+        }
+      }, 1000);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      stopTimer();
+      remainingSeconds = selectedMinutes * 60;
+      const activeBtn = document.querySelector(".preset-btn.active");
+      timerLabel.textContent = activeBtn ? activeBtn.dataset.label : "";
+      updateDisplay();
+    });
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stopTimer();
+        presetButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedMinutes = Number(btn.dataset.minutes);
+        remainingSeconds = selectedMinutes * 60;
+        timerLabel.textContent = btn.dataset.label;
+        updateDisplay();
+      });
+    });
+
+    // --- Today's Small Wins (Saved in localStorage) ---
+    const STORAGE_KEY = "calm_daily_reset_wins_v1";
+    const winForm = document.getElementById("winForm");
+    const winInput = document.getElementById("winInput");
+    const winsList = document.getElementById("winsList");
+    const emptyHint = document.getElementById("emptyHint");
+
+    function loadWins() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveWins(wins) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(wins));
+    }
+
+    function renderWins() {
+      const wins = loadWins();
+      winsList.innerHTML = "";
+      emptyHint.style.display = wins.length ? "none" : "block";
+
+      wins.forEach((text, index) => {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.textContent = text;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "remove-btn";
+        delBtn.type = "button";
+        delBtn.textContent = "×";
+        delBtn.title = "Remove";
+        delBtn.addEventListener("click", () => {
+          const updated = loadWins().filter((_, i) => i !== index);
+          saveWins(updated);
+          renderWins();
+        });
+
+        li.appendChild(span);
+        li.appendChild(delBtn);
+        winsList.appendChild(li);
+      });
+    }
+
+    winForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const value = winInput.value.trim();
+      if (!value) return;
+      const wins = loadWins();
+      wins.unshift(value);
+      saveWins(wins);
+      winInput.value = "";
+      renderWins();
+    });
+
+    renderWins();
+  </script>
+  <!-- Just above </body> inside your <script> block -->
+  <script>
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+    }
+  </script>
+</body>
+</html>
