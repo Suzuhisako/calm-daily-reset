@@ -1,4 +1,4 @@
-const CACHE_NAME = "calm-daily-reset-v3";
+const CACHE_NAME = "calm-daily-reset-v4";
 const ASSETS = [
   "./",
   "./index.html",
