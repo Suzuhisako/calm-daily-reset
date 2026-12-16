@@ -245,6 +245,41 @@
       color: var(--muted);
       margin: 0;
     }
+
+    .wins-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .clear-all-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .clear-all-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .clear-all-btn.confirming {
+      background: #fdf2f2;
+      color: #b55252;
+      border-color: #e2b4b4;
+    }
+
+    .clear-all-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -283,7 +318,15 @@
 
     <!-- Today's Small Wins -->
     <section class="card">
-      <h2>Today's Small Wins</h2>
+      <div class="wins-header">
+        <h2>Today's Small Wins</h2>
+        <div class="wins-actions">
+          <span class="wins-count" id="winsCount">0 wins</span>
+          <button class="clear-all-btn" id="clearAllBtn" type="button" disabled>
+            Clear All
+          </button>
+        </div>
+      </div>
       <form class="win-form" id="winForm">
         <input
           type="text"
@@ -435,13 +478,37 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(wins));
     }
 
+    const winsCount = document.getElementById("winsCount");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    let isConfirmingClear = false;
+    let clearConfirmTimeout = null;
+
+    function resetClearConfirm() {
+      isConfirmingClear = false;
+      clearTimeout(clearConfirmTimeout);
+      clearConfirmTimeout = null;
+      clearAllBtn.classList.remove("confirming");
+      clearAllBtn.textContent = "Clear All";
+    }
+
     function renderWins() {
       const wins = loadWins();
       winsList.innerHTML = "";
+      if (winsCount) {
+        winsCount.textContent = `${wins.length} ${wins.length === 1 ? "win" : "wins"}`;
+      }
       emptyHint.style.display = wins.length ? "none" : "block";
 
       wins.forEach((text, index) => {
         const li = document.createElement("li");
+
+        const textWrap = document.createElement("div");
+        textWrap.className = "win-text";
+
+        const dot = document.createElement("span");
+        dot.className = "win-dot";
+        dot.setAttribute("aria-hidden", "true");
+
         const span = document.createElement("span");
         span.textContent = text;
 
@@ -450,16 +517,24 @@
         delBtn.type = "button";
         delBtn.textContent = "×";
         delBtn.title = "Remove";
+        delBtn.setAttribute("aria-label", `Remove ${text}`);
         delBtn.addEventListener("click", () => {
           const updated = loadWins().filter((_, i) => i !== index);
           saveWins(updated);
           renderWins();
         });
 
-        li.appendChild(span);
+        textWrap.appendChild(dot);
+        textWrap.appendChild(span);
+        li.appendChild(textWrap);
         li.appendChild(delBtn);
         winsList.appendChild(li);
       });
+
+      clearAllBtn.disabled = wins.length === 0;
+      if (wins.length === 0) {
+        resetClearConfirm();
+      }
     }
 
     winForm.addEventListener("submit", (e) => {
@@ -470,6 +545,26 @@
       wins.unshift(value);
       saveWins(wins);
       winInput.value = "";
+      renderWins();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      const wins = loadWins();
+      if (!wins.length) return;
+
+      if (!isConfirmingClear) {
+        isConfirmingClear = true;
+        clearAllBtn.classList.add("confirming");
+        clearAllBtn.textContent = "Tap again to clear";
+
+        clearConfirmTimeout = setTimeout(() => {
+          resetClearConfirm();
+        }, 3000);
+        return;
+      }
+
+      saveWins([]);
+      resetClearConfirm();
       renderWins();
     });
 
