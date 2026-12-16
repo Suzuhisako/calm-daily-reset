@@ -188,6 +188,23 @@
       font-weight: 600;
     }
 
+    .win-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .win-date {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
     .win-form {
       display: flex;
       gap: 8px;
@@ -465,21 +482,9 @@
     const winInput = document.getElementById("winInput");
     const winsList = document.getElementById("winsList");
     const emptyHint = document.getElementById("emptyHint");
-
-    function loadWins() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveWins(wins) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(wins));
-    }
-
     const winsCount = document.getElementById("winsCount");
     const clearAllBtn = document.getElementById("clearAllBtn");
+
     let isConfirmingClear = false;
     let clearConfirmTimeout = null;
 
@@ -491,6 +496,34 @@
       clearAllBtn.textContent = "Clear All";
     }
 
+    function formatTodayDate() {
+      const now = new Date();
+      return now.toLocaleDateString("en-CA"); // e.g., 2026-12-16
+    }
+
+    function normalizeWinItem(item) {
+      if (typeof item === "string") {
+        return { text: item, addedDate: "" };
+      }
+      return {
+        text: String(item.text || ""),
+        addedDate: String(item.addedDate || "")
+      };
+    }
+
+    function loadWins() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        return raw.map(normalizeWinItem).filter((entry) => entry.text.length > 0);
+      } catch {
+        return [];
+      }
+    }
+
+    function saveWins(wins) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(wins));
+    }
+
     function renderWins() {
       const wins = loadWins();
       winsList.innerHTML = "";
@@ -499,35 +532,37 @@
       }
       emptyHint.style.display = wins.length ? "none" : "block";
 
-      wins.forEach((text, index) => {
+      wins.forEach((entry, index) => {
         const li = document.createElement("li");
 
-        const textWrap = document.createElement("div");
-        textWrap.className = "win-text";
-
-        const dot = document.createElement("span");
-        dot.className = "win-dot";
-        dot.setAttribute("aria-hidden", "true");
-
         const span = document.createElement("span");
-        span.textContent = text;
+        span.textContent = entry.text;
+
+        const metaWrap = document.createElement("div");
+        metaWrap.className = "win-meta";
+
+        if (entry.addedDate) {
+          const dateBadge = document.createElement("span");
+          dateBadge.className = "win-date";
+          dateBadge.textContent = entry.addedDate;
+          metaWrap.appendChild(dateBadge);
+        }
 
         const delBtn = document.createElement("button");
         delBtn.className = "remove-btn";
         delBtn.type = "button";
         delBtn.textContent = "×";
         delBtn.title = "Remove";
-        delBtn.setAttribute("aria-label", `Remove ${text}`);
+        delBtn.setAttribute("aria-label", `Remove ${entry.text}`);
         delBtn.addEventListener("click", () => {
           const updated = loadWins().filter((_, i) => i !== index);
           saveWins(updated);
           renderWins();
         });
 
-        textWrap.appendChild(dot);
-        textWrap.appendChild(span);
-        li.appendChild(textWrap);
-        li.appendChild(delBtn);
+        metaWrap.appendChild(delBtn);
+        li.appendChild(span);
+        li.appendChild(metaWrap);
         winsList.appendChild(li);
       });
 
@@ -542,7 +577,10 @@
       const value = winInput.value.trim();
       if (!value) return;
       const wins = loadWins();
-      wins.unshift(value);
+      wins.unshift({
+        text: value,
+        addedDate: formatTodayDate()
+      });
       saveWins(wins);
       winInput.value = "";
       renderWins();
