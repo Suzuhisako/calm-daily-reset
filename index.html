@@ -100,6 +100,45 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .breath-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 14px 0 8px;
+    }
+
+    .breath-circle {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #dfeae5 0%, #c6dad2 100%);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--accent);
+      transform: scale(0.88);
+      opacity: 0.78;
+      transition: transform 0.6s ease, opacity 0.6s ease;
+    }
+
+    .breath-circle.breathing {
+      animation: gentleBreathe 8s ease-in-out infinite;
+    }
+
+    @keyframes gentleBreathe {
+      0%, 100% {
+        transform: scale(0.88);
+        opacity: 0.75;
+      }
+      50% {
+        transform: scale(1.16);
+        opacity: 1;
+      }
+    }
+
     .timer-label {
       text-align: center;
       font-size: 0.9rem;
@@ -229,6 +268,11 @@
         </button>
       </div>
 
+      <div class="breath-wrapper">
+        <div class="breath-circle" id="breathCircle">Ready</div>
+      </div>
+      <div class="timer-display" id="timerDisplay">05:00</div>
+
       <div class="timer-display" id="timerDisplay">05:00</div>
       <div class="timer-label" id="timerLabel">5-Minute Stretch & Breath</div>
 
@@ -257,6 +301,28 @@
   </main>
 
   <script>
+    const breathCircle = document.getElementById("breathCircle");
+    let breathCueInterval = null;
+
+    function startBreathingGuide() {
+      breathCircle.classList.add("breathing");
+      let inhaling = true;
+      breathCircle.textContent = "Inhale";
+
+      clearInterval(breathCueInterval);
+      breathCueInterval = setInterval(() => {
+        inhaling = !inhaling;
+        breathCircle.textContent = inhaling ? "Inhale" : "Exhale";
+      }, 4000);
+    }
+
+    function stopBreathingGuide(statusText = "Paused") {
+      breathCircle.classList.remove("breathing");
+      clearInterval(breathCueInterval);
+      breathCueInterval = null;
+      breathCircle.textContent = statusText;
+    }
+
     // --- Timer State ---
     let selectedMinutes = 5;
     let remainingSeconds = selectedMinutes * 60;
@@ -300,6 +366,7 @@
       clearInterval(intervalId);
       intervalId = null;
       startPauseBtn.textContent = "Start";
+      stopBreathingGuide("Paused");
     }
 
     startPauseBtn.addEventListener("click", () => {
@@ -310,15 +377,19 @@
 
       if (remainingSeconds <= 0) {
         remainingSeconds = selectedMinutes * 60;
+        updateDisplay();
       }
 
       startPauseBtn.textContent = "Pause";
+      startBreathingGuide();
+
       intervalId = setInterval(() => {
         remainingSeconds -= 1;
         updateDisplay();
 
         if (remainingSeconds <= 0) {
           stopTimer();
+          breathCircle.textContent = "Done";
           timerLabel.textContent = "Pause complete—welcome back gently.";
           playGentleChime();
         }
@@ -327,6 +398,7 @@
 
     resetBtn.addEventListener("click", () => {
       stopTimer();
+      stopBreathingGuide("Ready");
       remainingSeconds = selectedMinutes * 60;
       const activeBtn = document.querySelector(".preset-btn.active");
       timerLabel.textContent = activeBtn ? activeBtn.dataset.label : "";
